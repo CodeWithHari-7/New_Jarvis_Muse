@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis — Hari</title>
+<style>
+  :root{
+    --bg:#04070f; --panel:rgba(13,22,42,.72); --line:rgba(56,189,248,.35);
+    --cyan:#38bdf8; --blue:#2563eb; --violet:#8b5cf6; --text:#e8f4ff;
+    --muted:#8fb8d8; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);
+    background:
+      radial-gradient(900px 600px at 50% -10%,rgba(37,99,235,.35),transparent 60%),
+      radial-gradient(700px 500px at 90% 110%,rgba(139,92,246,.25),transparent 60%),
+      var(--bg);
+    min-height:100vh;overflow-x:hidden;
+  }
+  .grid-bg{position:fixed;inset:0;pointer-events:none;opacity:.16;
+    background-image:linear-gradient(rgba(56,189,248,.25) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(56,189,248,.25) 1px,transparent 1px);
+    background-size:56px 56px;
+    mask-image:radial-gradient(circle at 50% 40%,#000 30%,transparent 75%);}
+  header{display:flex;justify-content:space-between;align-items:center;
+    padding:18px 28px;position:relative;z-index:2}
+  .logo{font-size:26px;font-weight:800;letter-spacing:.35em}
+  .logo span{color:var(--cyan);text-shadow:0 0 18px var(--cyan)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;
+    font-size:12px;color:var(--muted);background:rgba(8,15,30,.6)}
+  .chip b{color:var(--ok)}
+  main{display:grid;grid-template-columns:270px 1.15fr 300px;gap:22px;
+    padding:6px 28px 28px;position:relative;z-index:2;max-width:1400px;margin:auto}
+  @media(max-width:1150px){main{grid-template-columns:1fr}.side{display:none}}
+  .stage{display:flex;flex-direction:column;align-items:center;gap:14px;
+    background:var(--panel);border:1px solid var(--line);border-radius:24px;
+    padding:30px 22px;backdrop-filter:blur(14px);
+    box-shadow:0 0 60px rgba(37,99,235,.25),inset 0 0 40px rgba(56,189,248,.06)}
+  .orb-wrap{position:relative;width:300px;height:300px}
+  canvas#viz{position:absolute;inset:0}
+  .orb{position:absolute;inset:52px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#bae6fd,#38bdf8 38%,#1d4ed8 68%,#0b1e4b);
+    box-shadow:0 0 70px rgba(56,189,248,.75),0 0 140px rgba(37,99,235,.45),
+               inset 0 0 50px rgba(255,255,255,.25);
+    animation:breathe 3.2s ease-in-out infinite;transition:filter .3s}
+  .ring{position:absolute;border-radius:50%;border:1px solid var(--line);
+    animation:spin 14s linear infinite}
+  .ring.r1{inset:18px;border-top-color:var(--cyan)}
+  .ring.r2{inset:34px;animation-duration:9s;animation-direction:reverse;
+    border-bottom-color:var(--violet)}
+  body[data-state="listening"] .orb{filter:brightness(1.15)}
+  body[data-state="awake"] .orb{animation:pulse .8s ease-in-out infinite}
+  body[data-state="thinking"] .orb{filter:hue-rotate(35deg) brightness(1.2)}
+  body[data-state="speaking"] .orb{animation:pulse .45s ease-in-out infinite}
+  body[data-state="working"] .orb{filter:hue-rotate(-25deg) brightness(1.25)}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #status{font-size:20px;font-weight:700;letter-spacing:.06em;text-align:center}
+  #transcript{min-height:56px;font-size:24px;line-height:1.35;text-align:center;
+    color:#fff;text-shadow:0 0 22px rgba(56,189,248,.55);max-width:640px}
+  #reply{color:var(--muted);text-align:center;max-width:640px;line-height:1.55;
+    white-space:pre-wrap;max-height:150px;overflow:auto}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  button{cursor:pointer;border:1px solid var(--line);color:var(--text);
+    background:linear-gradient(180deg,rgba(56,189,248,.22),rgba(37,99,235,.22));
+    padding:12px 22px;border-radius:999px;font-size:15px;font-weight:700;
+    transition:.2s}
+  button:hover{box-shadow:0 0 22px rgba(56,189,248,.55);transform:translateY(-1px)}
+  button.primary{background:linear-gradient(90deg,var(--blue),var(--cyan));
+    border:none;color:#fff}
+  select{background:#0a1526;color:var(--text);border:1px solid var(--line);
+    border-radius:999px;padding:11px 14px;font-size:14px}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .quick button{padding:8px 14px;font-size:13px;font-weight:600}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:24px;
+    padding:20px;backdrop-filter:blur(14px);display:flex;flex-direction:column;gap:14px}
+  .panel h2{font-size:14px;letter-spacing:.28em;color:var(--cyan)}
+  #log{flex:1;min-height:280px;max-height:52vh;overflow:auto;display:flex;
+    flex-direction:column;gap:10px;padding-right:4px}
+  .msg{border:1px solid rgba(56,189,248,.18);border-radius:14px;padding:10px 13px;
+    line-height:1.5;font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .msg.hari{background:rgba(37,99,235,.16);align-self:flex-end;max-width:92%}
+  .msg.goku{background:rgba(8,15,30,.65);align-self:flex-start;max-width:92%}
+  .msg .who{font-size:11px;letter-spacing:.2em;color:var(--muted);margin-bottom:4px}
+  .cmdrow{display:flex;gap:8px}
+  .cmdrow input{flex:1;background:#081222;border:1px solid var(--line);
+    border-radius:999px;color:var(--text);padding:13px 18px;font-size:15px;outline:none}
+  .cmdrow input:focus{box-shadow:0 0 18px rgba(56,189,248,.45)}
+  .hint{font-size:12.5px;color:var(--muted);line-height:1.6}
+  .voice-name{font-size:12px;color:var(--muted)}
+
+  .side{display:flex;flex-direction:column;gap:16px}
+  .hud{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:16px;backdrop-filter:blur(14px);
+    box-shadow:0 0 34px rgba(37,99,235,.22),inset 0 0 26px rgba(56,189,248,.05)}
+  .hud h3{font-size:12px;letter-spacing:.3em;color:var(--cyan);margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;font-size:13.5px;
+    padding:6px 0;border-bottom:1px solid rgba(56,189,248,.12)}
+  .row b{color:#fff}.dot{color:var(--ok)}
+  .bar{height:6px;border-radius:99px;background:rgba(56,189,248,.15);
+    overflow:hidden;margin:4px 0 8px}
+  .bar i{display:block;height:100%;border-radius:99px;
+    background:linear-gradient(90deg,var(--blue),var(--cyan));
+    box-shadow:0 0 12px var(--cyan);transition:width .8s}
+  .qa{width:100%;text-align:left;margin-bottom:8px;border-radius:12px}
+  .emergency{background:linear-gradient(90deg,#991b1b,#ef4444);border:none}
+  canvas#sphere{position:absolute;inset:0}
+  .orb{background:radial-gradient(circle at 50% 45%,rgba(56,189,248,.20),rgba(29,78,216,.10) 60%,transparent 72%)}
+</style>
+</head>
+<body data-state="idle">
+<div class="grid-bg"></div>
+<header>
+  <div class="logo">JAR<span>VIS</span></div>
+  <div class="chips">
+    <div class="chip">FULL ACCESS <b>ON</b></div>
+    <div class="chip">REALTIME VOICE <b id="micChip">READY</b></div>
+    <div class="chip">UNDERSTANDS TAMIL · SPEAKS ENGLISH</div>
+    <div class="chip">AGENT <b id="agentChip">CHECKING</b></div>
+    <div class="chip">v15.0</div>
+  </div>
+</header>
+<main>
+  <aside class="side">
+    <div class="hud"><h3>SYSTEM OVERVIEW</h3>
+      <div class="row"><span>CPU Usage</span><b id="cpuV">--%</b></div><div class="bar"><i id="cpuB" style="width:10%"></i></div>
+      <div class="row"><span>Memory</span><b id="memV">--%</b></div><div class="bar"><i id="memB" style="width:10%"></i></div>
+      <div class="row"><span>Disk Usage</span><b id="diskV">--%</b></div><div class="bar"><i id="diskB" style="width:10%"></i></div>
+      <div class="row"><span>Battery</span><b id="batV">--</b></div>
+      <div class="row"><span>System Health</span><b class="dot">● ONLINE</b></div>
+    </div>
+    <div class="hud"><h3>CONNECTED</h3>
+      <div class="row"><span>WhatsApp Web</span><b class="dot">● Ready</b></div>
+      <div class="row"><span>Instagram</span><b class="dot">● Ready</b></div>
+      <div class="row"><span>GitHub</span><b class="dot">● Ready</b></div>
+      <div class="row"><span>Canva</span><b class="dot">● Ready</b></div>
+      <div class="row"><span>Chrome</span><b class="dot">● Ready</b></div>
+    </div>
+    <div class="hud"><h3>COMMANDER</h3>
+      <div class="row"><span>Name</span><b>Hari</b></div>
+      <div class="row"><span>Mode</span><b>Full Access</b></div>
+      <div class="row"><span>Payment</span><b style="color:var(--bad)">Blocked</b></div>
+    </div>
+  </aside>
+  <section class="stage">
+    <div class="orb-wrap">
+      <canvas id="sphere" width="300" height="300"></canvas>
+      <canvas id="viz" width="300" height="300"></canvas>
+      <div class="ring r1"></div><div class="ring r2"></div><div class="orb"></div>
+    </div>
+    <div id="status">Vanakkam Hari</div>
+    <div id="transcript">Say “Hey Jarvis” — Tamil or English</div>
+    <div id="reply">I understand your Tamil. I will reply in English and do the work on your laptop.</div>
+    <div class="controls">
+      <button class="primary" id="micBtn">🎙 Enable Mic &amp; Wake Mode</button>
+      <select id="langSel" title="Speech language">
+        <option value="en-IN">Tanglish / English (en-IN)</option>
+        <option value="ta-IN" selected>I speak Tamil (ta-IN)</option>
+        <option value="en-US">English (en-US)</option>
+      </select>
+      <button id="stopBtn">⏹ Stop Speaking</button>
+    </div>
+    <div class="voice-name" id="voiceName">Voice: selecting best natural voice…</div>
+    <div id="camBox" style="display:none;width:min(480px,92%);border:1px solid var(--line);
+      border-radius:18px;overflow:hidden;box-shadow:0 0 34px rgba(56,189,248,.35)">
+      <video id="cam" autoplay playsinline muted style="width:100%;display:block"></video>
+      <div style="padding:8px 12px;font-size:12px;color:var(--muted)">
+        GOKU VISION — food/object camera munnadi kaattunga</div>
+    </div>
+    <div class="quick">
+      <button data-cmd="chrome open pannu">Chrome open pannu</button>
+      <button data-cmd="canva open pannu apram create a design click pannu">Canva + Create design</button>
+      <button data-cmd="downloads folder open pannu">Downloads</button>
+      <button data-cmd="screen la enna irukku">Screen-la enna irukku?</button>
+      <button data-cmd="system status sollu">System status</button>
+      <button data-cmd="ippo time enna">Time enna?</button>
+      <button id="scanBtn">📷 Scan this</button>
+      <button id="miniBtn">🪟 Mini Jarvis (background)</button>
+      <button data-cmd="inniki calories evlo">Calories total</button>
+      <button data-cmd="save memory">Save memory</button>
+    </div>
+  </section>
+</section>
+  <aside class="side">
+    <div class="hud"><h3>QUICK ACTIONS</h3>
+      <button class="qa" onclick="quickCmd('open whatsapp')">WhatsApp</button>
+      <button class="qa" onclick="quickCmd('open instagram reels')">Instagram Reels</button>
+      <button class="qa" onclick="quickCmd('open canva presentation')">Canva Presentation</button>
+      <button class="qa" onclick="quickCmd('system status')">System Scan</button>
+    </div>
+    <div class="hud"><h3>LLM STATUS</h3>
+      <div class="row"><span>Hugging Face 70B</span><b id="hfV">--</b></div>
+      <div class="row"><span>Ollama qwen2.5:3b</span><b id="olV">--</b></div>
+      <div class="row"><span>Groq</span><b id="grV">--</b></div>
+    </div>
+    <div class="hud"><h3>VOICE COMMANDS</h3>
+      <div class="row"><span>“Open Claude”</span><b>›</b></div>
+      <div class="row"><span>“Play song”</span><b>›</b></div>
+      <div class="row"><span>“Send hi to …”</span><b>›</b></div>
+      <div class="row"><span>“Close YouTube”</span><b>›</b></div>
+    </div>
+    <button class="emergency" onclick="quickCmd('close yourself')">⏻ EMERGENCY STOP</button>
+  </aside>
+  <section class="panel" style="grid-column:1/-1">
+    <h2>AGENT LOG</h2>
+    <div id="log"></div>
+    <form class="cmdrow" id="cmdForm">
+      <input id="cmdInput" placeholder="Type pannalam, illa voice-la sollalam…"
+             autocomplete="off">
+      <button class="primary" type="submit">Run</button>
+    </form>
+    <div class="hint">
+      Examples: “Hey Jarvis, Photoshop open pannu” · “en resume file open pannu” ·
+      “YouTube-la AI agents search pannu” · “keezha scroll pannu” ·
+      “save pannu” · kelvi ketta answer-um solluven.<br>
+      Safety: pay / message reply / post / permanent delete eppovum panna maaten.
+    </div>
+  </section>
+</main>
+<script>
+const token = new URLSearchParams(location.search).get("token") || "";
+const $ = id => document.getElementById(id);
+const logEl = $("log");
+let recognition = null, listening = false, awake = false, busy = false;
+let finalBuffer = "", silenceTimer = null;
+
+function setState(state, status){
+  document.body.dataset.state = state;
+  if (status) $("status").textContent = status;
+}
+function addLog(who, text){
+  const div = document.createElement("div");
+  div.className = "msg " + (who === "Hari" ? "hari" : "goku");
+  div.innerHTML = `<div class="who">${who.toUpperCase()}</div>`;
+  div.appendChild(document.createTextNode(text));
+  logEl.appendChild(div); logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ---------- realistic voice selection (Tamil + English) ---------- */
+function pickVoice(text){
+  const voices = speechSynthesis.getVoices();
+  const score = v => {
+    let s = 0; const n = v.name.toLowerCase(), l = v.lang.toLowerCase();
+    if (l === "en-in") s += 100;
+    else if (l.startsWith("en")) s += 70;
+    if (/natural|neural|online/.test(n)) s += 40;
+    if (/neerja|aria|jenny|zira/.test(n)) s += 30;
+    if (/microsoft|google/.test(n)) s += 10;
+    return s;
+  };
+  const best = [...voices].sort((a,b)=>score(b)-score(a))[0];
+  if (best) $("voiceName").textContent =
+    `English voice: ${best.name} (${best.lang})`;
+  return {voice: best, tamil: false};
+}
+async function speak(text){
+  try{
+    const r = await fetch("/api/tts", {method:"POST",
+      headers:{"Content-Type":"application/json","X-Goku-Token":token},
+      body: JSON.stringify({text})});
+    const d = await r.json();
+    if (d.audio){
+      speechSynthesis.cancel();
+      const audio = new Audio("data:audio/mpeg;base64," + d.audio);
+      setState("speaking", "Goku speaking…");
+      audio.onended = () => setState(listening ? "listening" : "idle",
+        listening ? "Listening… “Hey Jarvis”" : "Ready Hari");
+      await audio.play();
+      return;
+    }
+  }catch(e){ /* fall back to browser natural voice */ }
+  speakBrowser(text);
+}
+function speakBrowser(text){
+  const clean = text.replace(/[*#`_>]/g," ").replace(/\s+/g," ").trim();
+  if (!clean) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(clean.slice(0, 600));
+  const {voice, tamil} = pickVoice(clean);
+  if (voice) u.voice = voice;
+  u.lang = voice ? voice.lang : "en-IN";
+  u.rate = 0.98; u.pitch = 1.02;
+  u.onstart = () => { speaking = true; setState("speaking", "Goku speaking…"); };
+  const done = () => { speaking = false;
+    setState(listening ? "listening" : "idle",
+             listening ? "Listening… say Hey Jarvis" : "Ready Hari"); };
+  u.onend = done; u.onerror = done;
+  setTimeout(done, Math.min(15000, 2500 + clean.length * 90));
+  speechSynthesis.speak(u);
+}
+speechSynthesis.onvoiceschanged = () => pickVoice("Vanakkam Hari");
+$("stopBtn").onclick = () => speechSynthesis.cancel();
+
+/* ---------- agent command ---------- */
+async function runCommand(command){
+  if (!command.trim() || busy) return;
+  if (/\b(scan|idhu enna|what is this|calories evlo|how many calories)\b/i.test(command)
+      && !/inniki|today|total/i.test(command)){
+    return scanCamera(command);
+  }
+  busy = true; awake = false;
+  addLog("Hari", command);
+  $("transcript").textContent = "“" + command + "”";
+  setState("working", "Goku working…");
+  try{
+    const ctrl = new AbortController();
+    const killer = setTimeout(() => ctrl.abort(), 30000);
+    const res = await fetch("/api/command", {
+      method:"POST", signal: ctrl.signal,
+      headers:{"Content-Type":"application/json","X-Goku-Token":token},
+      body: JSON.stringify({command})
+    });
+    clearTimeout(killer);
+    const data = await res.json();
+    const text = data.text || data.error || "Mudiyala Hari.";
+    $("reply").textContent = text;
+    addLog("Goku", text);
+    setState("thinking", "Done Hari");
+    speak(text);
+    if (data.action === "close_self"){
+      setTimeout(() => {
+        if (recognition){ recognition.onend = null; recognition.stop(); }
+        listening = false;
+        $("micChip").textContent = "OFF";
+        setState("idle", "Goodbye Hari");
+      }, 2500);
+    }
+  }catch(e){
+    const text = "Agent connection problem Hari: " + e.message;
+    $("reply").textContent = text; addLog("Goku", text);
+  }finally{ busy = false; setTimeout(forceRestartRecognition, 800); }
+}
+
+/* ---------- realtime speech recognition + wake word ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let speaking = false, commandMode = false, commandTimer = null;
+let lastHeardAt = Date.now();
+const DIRECT_CMD = /\b(open|thira|chrome|canva|youtube|downloads|documents|photoshop|scroll|save pannu|time|system status|scan|calories|goodbye|close yourself)\b|குரோம்|கேன்வா|ஓபன்|திற/;
+function forceRestartRecognition(){
+  if (!micEnabled) return;
+  busy = false; speaking = false; commandMode = false;
+  if (recognition){
+    try{ recognition.onend = null; recognition.onresult = null;
+         recognition.onerror = null; recognition.abort(); }catch(e){}
+    recognition = null;
+  }
+  listening = false;
+  lastHeardAt = Date.now();
+  setTimeout(startRecognition, 250);
+}
+function startRecognition(){
+  if (!SR){
+    $("reply").textContent =
+      "Voice recognition is not available in this browser, Hari. Please use Chrome.";
+    return;
+  }
+  if (listening) return;
+  recognition = new SR();
+  recognition.lang = $("langSel").value;
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 5;
+  recognition.onresult = event => {
+    lastHeardAt = Date.now();
+    if (busy || speaking) return;  // never listen to my own voice
+    let interim = "", finalText = "";
+    for (let i = event.resultIndex; i < event.results.length; i++){
+      const r = event.results[i];
+      // score all 5 alternatives: known names/commands win
+      const KNOWN = /jarvis|goku|chrome|canva|youtube|instagram|whatsapp|claude|cloud|gemini|github|get her|vercel|mersal|chatgpt|antigravity|capcut|open|close|play|send|search|folder|file|song|reels|profile|message|call|settings|downloads/i;
+      let best = r[0].transcript, bestScore = -1;
+      for (let a = 0; a < r.length; a++){
+        const alt = r[a].transcript;
+        let score = (r[a].confidence || 0.5) * 2;
+        const hits = (alt.match(new RegExp(KNOWN.source, "gi")) || []).length;
+        score += hits * 3;
+        if (score > bestScore){ bestScore = score; best = alt; }
+      }
+      if (r.isFinal) finalText += best;
+      else interim += best;
+    }
+    if (commandMode && interim){  // Hari is speaking: give more time
+      clearTimeout(commandTimer);
+      commandTimer = setTimeout(() => { commandMode = false; }, 10000);
+    }
+    const heard = (finalText || interim).trim();
+    if (!heard) return;
+    $("transcript").textContent = "“" + heard + "”";
+    const low = heard.toLowerCase();
+    const wake = low.match(/\b(wake up|hey|hai|hello)\s+(jarvis|goku)\b/) ||
+                 heard.match(/(ஹே|வேக் அப்)\s*கோகு/);
+    if (wake && !commandMode){
+      const rest = heard.slice(wake.index + wake[0].length).trim(" ,.!?");
+      if (rest.length > 2 && finalText){ runCommand(rest); return; }
+      commandMode = true;
+      setState("awake", "Yes Hari, tell me the command");
+      speak("Yes Hari");
+      clearTimeout(commandTimer);
+      commandTimer = setTimeout(() => {
+        commandMode = false;
+        setState("listening", "Listening… say Hey Jarvis");
+      }, 10000);
+      return;
+    }
+    if (finalText && commandMode){
+      commandMode = false;
+      clearTimeout(commandTimer);
+      runCommand(finalText.trim());
+      return;
+    }
+    // Direct command even if wake word was missed (full-access mode)
+    if (finalText && DIRECT_CMD.test(low) || finalText && DIRECT_CMD.test(heard)){
+      runCommand(finalText.trim());
+    }
+  };
+  recognition.onend = () => {
+    listening = false;
+    $("micChip").textContent = "RESTARTING";
+    setTimeout(() => startRecognition(), 300);
+  };
+  recognition.onerror = e => {
+    listening = false;
+    if (!["no-speech","aborted","network"].includes(e.error))
+      addLog("Goku", "Mic note: " + e.error);
+    if (e.error === "not-allowed"){
+      $("reply").textContent =
+        "Microphone permission is needed, Hari. Click the mic icon in the address bar and allow it.";
+      $("micChip").textContent = "BLOCKED";
+    }
+  };
+  try{ recognition.start(); }catch(e){ return; }
+  listening = true;
+  $("micChip").textContent = "LISTENING";
+  setState("listening", "Listening… say Hey Jarvis");
+}
+let micEnabled = false;
+setInterval(() => {
+  if (!micEnabled || busy || speaking || commandMode) return;
+  if (!listening) startRecognition();
+  else if (Date.now() - lastHeardAt > 40000) forceRestartRecognition();
+}, 4000);
+$("langSel").onchange = () => {
+  if (recognition){ recognition.onend = null; recognition.stop();
+                     listening = false; setTimeout(startRecognition, 400); }
+};
+
+/* ---------- camera vision (reel-style scan) ---------- */
+let camStream = null;
+async function ensureCamera(){
+  if (camStream) return true;
+  try{
+    camStream = await navigator.mediaDevices.getUserMedia(
+      {video:{width:960,height:720}, audio:false});
+    $("cam").srcObject = camStream;
+    $("camBox").style.display = "block";
+    await new Promise(r => setTimeout(r, 900));
+    return true;
+  }catch(e){
+    $("reply").textContent = "Camera permission venum Hari: " + e.message;
+    return false;
+  }
+}
+async function scanCamera(command){
+  if (busy) return;
+  busy = true; awake = false;
+  addLog("Hari", command || "Scan this");
+  setState("working", "Scanning… camera-la kaattunga");
+  speak("Scanning Hari, camera munnadi kaattunga.");
+  if (!await ensureCamera()){ busy = false; return; }
+  await new Promise(r => setTimeout(r, 1600));
+  const video = $("cam"), canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth || 960;
+  canvas.height = video.videoHeight || 720;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  try{
+    const res = await fetch("/api/vision", {method:"POST",
+      headers:{"Content-Type":"application/json","X-Goku-Token":token},
+      body: JSON.stringify({image: canvas.toDataURL("image/jpeg", .85)})});
+    const data = await res.json();
+    $("reply").textContent = data.text;
+    addLog("Goku", data.text);
+    speak(data.text);
+  }catch(e){
+    $("reply").textContent = "Scan problem Hari: " + e.message;
+  }finally{ busy = false; setTimeout(forceRestartRecognition, 800); }
+}
+$("miniBtn").onclick = async () => {
+  try{
+    await fetch("/api/mini", {method:"POST",
+      headers:{"Content-Type":"application/json","X-Goku-Token":token},
+      body:"{}"});
+    addLog("Jarvis", "Mini mode: I stay on top and keep listening while you work in other apps. Ctrl+Alt+J brings me back.");
+  }catch(e){ addLog("Jarvis", "Mini mode failed: " + e.message); }
+};
+$("scanBtn").onclick = () => scanCamera("Scan this");
+
+/* ---------- mic visualizer ---------- */
+async function startVisualizer(){
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:{
+      echoCancellation:true, noiseSuppression:true, autoGainControl:true}});
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 128;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    const c = $("viz"), g = c.getContext("2d");
+    (function draw(){
+      requestAnimationFrame(draw);
+      analyser.getByteFrequencyData(data);
+      g.clearRect(0,0,300,300);
+      const bars = 56;
+      for (let i=0;i<bars;i++){
+        const v = data[Math.floor(i/bars*data.length)]/255;
+        const a = i/bars*Math.PI*2, r1 = 118, r2 = 118 + 8 + v*34;
+        g.strokeStyle = `rgba(56,189,248,${.25+v*.75})`;
+        g.lineWidth = 3; g.beginPath();
+        g.moveTo(150+Math.cos(a)*r1, 150+Math.sin(a)*r1);
+        g.lineTo(150+Math.cos(a)*r2, 150+Math.sin(a)*r2);
+        g.stroke();
+      }
+    })();
+  }catch(e){ /* visualizer optional */ }
+}
+let micStartedOnce = false;
+$("micBtn").onclick = async () => {
+  $("micBtn").textContent = "🎙 Wake Mode ON — tap to reset ears";
+  const first = !micStartedOnce;
+  micStartedOnce = true;
+  micEnabled = true;
+  await startVisualizer();
+  forceRestartRecognition();
+  addLog("Goku", "Ears reset. Listening again, Hari.");
+  if (first)
+    speak("Hello Hari, Jarvis is ready. Say Hey Jarvis, then speak in Tamil or English.");
+};
+document.querySelectorAll("[data-cmd]").forEach(b =>
+  b.onclick = () => runCommand(b.dataset.cmd));
+$("cmdForm").onsubmit = e => {
+  e.preventDefault();
+  const v = $("cmdInput").value; $("cmdInput").value = "";
+  runCommand(v);
+};
+addLog("Goku", "Vanakkam Hari. Mic enable panni Say “Hey Jarvis” — Tamil or English. " +
+               "Full access ready — apps, files, folders, inside-app work.");
+</script>
+<script>
+// 3D particle sphere (Jarvis core)
+(function(){const c=document.getElementById('sphere');if(!c)return;
+const x=c.getContext('2d');const pts=[];const N=650;
+for(let i=0;i<N;i++){const t=Math.acos(1-2*(i+.5)/N),ph=Math.PI*(1+Math.sqrt(5))*i;
+pts.push([Math.sin(t)*Math.cos(ph),Math.cos(t),Math.sin(t)*Math.sin(ph)]);}
+let a=0;function draw(){a+=0.006;x.clearRect(0,0,300,300);
+const ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(a*.6),sb=Math.sin(a*.6);
+for(const p of pts){let X=p[0]*ca-p[2]*sa,Z=p[0]*sa+p[2]*ca,Y=p[1]*cb-Z*sb;
+Z=p[1]*sb+Z*cb;const sc=118/(1.6-Z*.55);
+x.fillStyle='rgba(125,211,252,'+(0.25+0.65*(Z+1)/2)+')';
+x.beginPath();x.arc(150+X*sc,150+Y*sc,1.5,0,7);x.fill();}
+requestAnimationFrame(draw);}draw();})();
+// live system + LLM panels
+async function refreshHud(){try{
+const r=await fetch('/api/system',{headers:{'X-Goku-Token':token}});
+const d=await r.json();
+const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+const bar=(id,v)=>{const e=document.getElementById(id);if(e)e.style.width=v+'%';};
+set('cpuV',d.cpu+'%');bar('cpuB',d.cpu);set('memV',d.mem+'%');bar('memB',d.mem);
+set('diskV',d.disk+'%');bar('diskB',d.disk);set('batV',d.battery);
+set('hfV',d.hf?'● Connected':'○ No key');set('olV',d.ollama?'● Connected':'○ Offline');
+set('grV',d.groq?'● Connected':'○ No key');
+}catch(e){}}
+setInterval(refreshHud,4000);refreshHud();
+function quickCmd(t){runCommand(t);}
+</script>
+</body>
+</html>

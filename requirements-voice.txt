@@ -1,0 +1,5 @@
+# Pure-Python only: no unsigned DLLs, so Smart App Control allows these.
+# Voice itself uses Windows built-in speech (SAPI) - nothing to install.
+pywinauto>=0.6.8
+send2trash>=1.8
+pypdf>=4.0

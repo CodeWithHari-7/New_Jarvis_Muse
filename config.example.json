@@ -1,0 +1,37 @@
+{
+  "allowed_roots": [
+    "%USERPROFILE%",
+    "D:\\",
+    "E:\\"
+  ],
+  "audit_log": true,
+  "ollama": {
+    "base_url": "http://localhost:11434",
+    "enabled": true,
+    "model": "qwen2.5:3b"
+  },
+  "sites": {
+    "canva": "https://www.canva.com/",
+    "chatgpt": "https://chatgpt.com/",
+    "github": "https://github.com/",
+    "gmail": "https://mail.google.com/",
+    "google": "https://www.google.com/",
+    "instagram": "https://www.instagram.com/",
+    "linkedin": "https://www.linkedin.com/",
+    "youtube": "https://www.youtube.com/"
+  },
+  "voice": {
+    "device": "auto",
+    "language": "en",
+    "tts_rate": 175,
+    "wake_model": "tiny",
+    "whisper_model": "base",
+    "engine": "sapi"
+  },
+  "wake_phrases": [
+    "hey goku",
+    "hai goku",
+    "hello goku",
+    "goku"
+  ]
+}

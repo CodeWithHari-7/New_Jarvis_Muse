@@ -1,0 +1,127 @@
+GOKU JARVIS v3 - REALTIME, FULL ACCESS
+======================================
+FLOW: run file -> Jarvis UI opens -> voice command -> agent works
+
+1. Open PowerShell in this folder:
+       cd "C:\Users\harih\Downloads\Hey-Goku-Jarvis-v3\hey-goku-jarvis"
+2. First time only (pure-Python packages, Smart App Control safe):
+       py -m pip install -r requirements-voice.txt
+3. Run the Jarvis:
+       py START_JARVIS.py
+   Chrome app window opens with the animated Goku orb UI.
+4. Click "Enable Mic & Wake Mode" once (Chrome mic permission: Allow).
+5. Say: "Hey Goku" -> "Sollunga Hari" -> your command.
+
+VOICE
+- Realtime live transcript, wake word, auto-restart listening.
+- Tanglish/English (en-IN) or Tamil (ta-IN) recognition - switch in UI.
+- Realistic natural voice auto-selected: Tamil voice for Tanglish/Tamil
+  replies, Indian English voice for English replies.
+
+FULL ACCESS (no repeated permission questions)
+- Ella apps (any installed app by name), files, folders, D:/E:/F: drives.
+- Inside-app work: click by button name, type, scroll, save/copy/paste,
+  new tab, find in page, switch windows, screen-la enna irukku.
+- Multi-step: "Canva open pannu apram Create a design click pannu".
+- Questions: local Ollama if running, else free knowledge answer.
+- File work: list/read/rename/move/copy/recycle.
+
+HARD SAFETY (never, even in full access)
+- Never pay/buy/order. Never send/reply messages. Never post.
+- Never permanent-delete, enter password/OTP, install software, shutdown.
+- Server is 127.0.0.1 only with a random token. Do NOT turn off
+  Smart App Control.
+
+v4 REEL-STYLE ADDITIONS
+- "Wake up, Goku" cinematic startup greeting.
+- Camera scan: "Idhu enna, calories evlo?" / Scan button ->
+  identifies food/object, estimates calories, adds to daily total.
+  Vision brain: local Ollama moondream (ollama pull moondream) OR
+  free Groq key in GROQ_API_KEY. No guess if neither is set.
+- "Inniki calories evlo?", "Save memory", "Close yourself" -> Goodbye.
+- Optional realistic voice: ELEVENLABS_API_KEY (free tier) if set,
+  else browser natural Tamil/English voice.
+- Optional smarter answers: GROQ_API_KEY free tier.
+
+v5 FIXES
+- Voice state machine rebuilt: wake -> command, ignores its own voice,
+  direct commands work even if wake word is missed, agent health chip.
+- Hari speaks Tamil/Tanglish (recognition ta-IN default, Tamil-script
+  commands understood); Goku replies ONLY in English voice.
+- Robust app opening with Windows fallback.
+
+v6 FIXES
+- "open chrome and youtube and play <song> song" now runs all steps:
+  opens Chrome, opens YouTube, searches and autoplays the song.
+- Hearing reliability: checks speech alternatives, auto-restarts the
+  listener if it dies, mic noise suppression + auto gain.
+
+v7 FIXES
+- YouTube: skips Shorts/clips, picks best full-song title match.
+- Hearing: Enable Mic tap = hard ear reset; listener auto-refreshes
+  after every command and if silent-dead for 40s; stuck flags cleared.
+
+v8 FIXES
+- Wake phrase is now "Hey Jarvis" (Hey Goku also accepted).
+- Instagram bug fixed; WhatsApp Web, Telegram, Facebook, X, Netflix,
+  Spotify Web added; Canva presentation deep-link opens inside Canva.
+- Inside-website click fallback via find-on-page.
+- Mini Jarvis button: small always-on-top window keeps listening while
+  you work in other apps. Ctrl+Alt+J brings Jarvis to front.
+  Do not minimise the Jarvis window (Chrome pauses mic when minimised).
+- YouTube ads: Skip Ad is auto-clicked while a song plays.
+
+v9 FIXES
+- Settings deep links: Wi-Fi, Bluetooth, Display, Sound, Apps,
+  Privacy, Update, Battery, Network, Storage.
+- CapCut/command prompt launch without timeout; "comment prompt"
+  mishearing understood as command prompt; research step works.
+- Trailer requests pick the trailer, not a song.
+- NO MOUSE RULE: Jarvis never moves Hari's cursor/touchpad.
+  Clicks use invoke/keyboard only; ad auto-skip removed.
+
+v10 FIXES
+- All installed apps open via cached Start Menu shortcut index
+  (Antigravity, NVIDIA App, CapCut, any app). No false "Opened".
+- Explorer/cmd/PowerShell use full Windows paths.
+- Faster: app index warmed at startup, file search time-budgeted,
+  multi-step delay reduced.
+
+v11 FIXES
+- Close anything by name: existing Chrome tabs (YouTube etc.) via tab
+  search, apps by process/window. Keyboard only, no cursor.
+- "open image inside <folder> folder" opens newest image/file inside.
+- Instagram: search/profile, reels, messages, follow, dictated message.
+- WhatsApp Web: open contact chat, dictated message send.
+  Only messages Hari dictates in that command are sent.
+
+v12 FIXES
+- Close any website/app/folder/file by name (tab shortcuts allowed).
+- Instagram reels/profile/messages/search/notifications redirects.
+- AI tools recognised as websites: Gemini, Claude, ChatGPT, Perplexity,
+  Copilot, DeepSeek, Grok, Hugging Face. Files/folders/apps recognised
+  separately; new apps/files picked up automatically.
+- Mispronunciation correction (cyberton -> cyber hackathon, etc.).
+- Keyboard + cursor control restored under Hari's command, including
+  comment/message/voice-video call. Payment remains blocked.
+
+v13 FIXES
+- Pronunciation training: cloud->Claude, mersal->Vercel, get her->GitHub,
+  agent a->agent ai, plus fuzzy matching to known app/site names.
+- Microsoft Store opens; fuzzy PDF/file search by name words.
+- "open whatsapp and send hi to Prakash ECE" / Instagram same pattern;
+  contact search clicks the search box and the contact.
+
+v14: HUGGING FACE BRAIN
+- Brain order: Hugging Face (70B, internet) -> Ollama (offline) -> Groq
+  -> knowledge fallback. Commands always local.
+- Key is read only from HF_API_KEY on Hari's laptop. Set it privately:
+    py SET_HF_KEY.py
+  then open a NEW PowerShell and start Jarvis.
+- Never paste API keys in chat or code.
+
+v15: COMMAND CENTER UI + VOICE
+- UI like reference image: system overview, connected apps, quick
+  actions, LLM status, emergency stop, 3D particle Jarvis core.
+- Voice: 5 recognition alternatives scored against known command/app
+  names so the right hearing wins.
